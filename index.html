@@ -356,9 +356,15 @@ function finalToll(gt,g,km){const m=tableToll(g),w=hwToll(km||{});
   return Object.assign({src:gt.has?'Google':''},gt);}
 // ---------- Harcama kilidi ----------
 const monthKey=()=>new Date().toISOString().slice(0,7);
-function usage(){let u=store.get('usage',null);if(!u||u.m!==monthKey())u={m:monthKey(),r:0,mp:0,p:0};u.p=u.p||0;return u;}
-function renderUsage(){const u=usage();const el=document.querySelector('#usage');if(el)el.textContent=
-  `Bu ay (${u.m}): Routes ${u.r} / ${S.lim_r}, harita ${u.mp} / ${S.lim_m}, adres önerisi ${u.p} / ${S.lim_p}. Sayaç bu tarayıcıya ait.`;}
+function usage(){let u=store.get('usage',null);if(!u||u.m!==monthKey())u={m:monthKey(),r:0,mp:0,p:0,s:0};u.p=u.p||0;u.s=u.s||0;return u;}
+// Kalan arama tahmini: bu cihazda arama başına gerçekten harcanan ortalama istek (en az 3 aramadan sonra), yoksa 7
+function searchesLeft(){const u=usage(),avg=(u.s||0)>=3?u.r/u.s:7,left=Math.max(0,S.lim_r-u.r);
+  return {n:Math.floor(left/avg),avg,day:Math.floor(160/avg),measured:(u.s||0)>=3};}
+function renderUsage(){const u=usage(),el=document.querySelector('#usage');if(!el)return;const k=searchesLeft();
+  el.innerHTML=`<b style="font-size:15px;color:var(--tx)">Bu ay kalan: yaklaşık ${k.n} Google araması</b>
+   (arama başına ${k.avg.toFixed(1)} istek${k.measured?', senin aramalarına göre':', tahmini'}; Console'da günlük 160 kota varsa günde en fazla ~${k.day} arama).<br>
+   Bu ay (${u.m}): ${u.s||0} arama, Routes ${u.r} / ${S.lim_r}, harita ${u.mp} / ${S.lim_m}, adres önerisi ${u.p} / ${S.lim_p}.
+   Sayaç yalnızca bu cihaza ait. Yandex, TomTom, HERE ve OSM bu sayıya dahil değil.`;}
 function spend(kind,n){const u=usage(),F={r:['r','lim_r'],m:['mp','lim_m'],p:['p','lim_p']}[kind];
   if(u[F[0]]+n>S[F[1]])return false;u[F[0]]+=n;store.set('usage',u);renderUsage();return true;}
 let LOG=store.get('log',[])||[];
@@ -669,7 +675,7 @@ async function run(){
   const jobs=[{tag:'Google',mod:{},alt:true},{tag:'Ücretsiz',mod:{avoidTolls:true},alt:true},{tag:'Otoyolsuz',mod:{avoidHighways:true},alt:true}];
   S.vias.filter(v=>v.on).forEach(v=>jobs.push({tag:v.name,mod:{},alt:false,via:v}));
   const need=jobs.length+S.auton,u0=usage();
-  if(!spend('r',jobs.length)){msg(`Aylık Routes limiti doldu: ${u0.r} kullanıldı, bu arama ${need} istek ister, limit ${S.lim_r}. Arama yapılmadı.`,1);return;}
+  if(spend('r',jobs.length)){const u=usage();u.s=(u.s||0)+1;store.set('usage',u);renderUsage();}else{msg(`Aylık Routes limiti doldu: ${u0.r} kullanıldı, bu arama ${need} istek ister, limit ${S.lim_r}. Arama yapılmadı.`,1);return;}
   const res=await Promise.allSettled(jobs.map(j=>compute(o,d,j.mod,j.alt,j.via)));
   const raw=[],errs=[];
   res.forEach((r,i)=>{if(r.status==='fulfilled')r.value.forEach((x,k)=>raw.push({r:x,tags:[jobs[i].tag],auto:false,via:jobs[i].via||null,def:i===0&&k===0}));else errs.push(jobs[i].tag+': '+why(r.reason.message));});
