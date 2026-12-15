@@ -241,9 +241,12 @@ const $=s=>document.querySelector(s);
 const store={get(k,d){try{const v=localStorage.getItem('rk_'+k);return v==null?d:JSON.parse(v);}catch(e){return d;}},
              set(k,v){try{localStorage.setItem('rk_'+k,JSON.stringify(v));}catch(e){}}};
 const S={key:store.get('key',''),thr:store.get('thr',10),vias:store.get('vias',[]),
-         from:store.get('from',''),to:store.get('to',''),wmax:store.get('wmax',2),auton:store.get('auton',2),
+         from:store.get('from',''),to:store.get('to',''),wmax:store.get('wmax',2),auton:store.get('auton',0),
          lim_r:(v=>v===900?4000:v)(store.get('lim_r',4000)),lim_m:store.get('lim_m',9000),lim_p:store.get('lim_p',9000),
-         fromP:store.get('fromP',null),toP:store.get('toP',null),tp:store.get('tp',null),hw:store.get('hw',null),hwv:store.get('hwv',0),navgo:store.get('navgo',0),xall:store.get('xall',1),hcheap:store.get('hcheap','show'),hdom:store.get('hdom','slow'),hpct:store.get('hpct',20),traffic:store.get('traffic',1),wpmax:store.get('wpmax',9),favs:store.get('favs',[]),autorun:store.get('autorun',1),voice:store.get('voice',1)};
+         fromP:store.get('fromP',null),toP:store.get('toP',null),tp:store.get('tp',null),hw:store.get('hw',null),hwv:store.get('hwv',0),navgo:store.get('navgo',0),xall:store.get('xall',1),hcheap:store.get('hcheap','show'),hdom:store.get('hdom','slow'),hpct:store.get('hpct',20),traffic:store.get('traffic',1),wpmax:store.get('wpmax',9),favs:store.get('favs',[]),autorun:store.get('autorun',0),voice:store.get('voice',1)};
+// Aralık 2026 varsayılanları: tasarruflu ayarlar bir kez uygulanır (sonra kullanıcı değiştirebilir)
+if(store.get('defv',0)<2){S.autorun=0;S.auton=0;if(!(S.lim_r>0)||S.lim_r<4000)S.lim_r=4000;if(!(S.lim_m>0))S.lim_m=9000;
+  ['autorun','auton','lim_r','lim_m'].forEach(k=>store.set(k,S[k]));store.set('defv',2);}
 // Otomobil (1. sınıf), 1 Temmuz 2026 tarifesi. dir: null=her yön, 90=yalnız doğuya (Avrupa→Anadolu), 270=yalnız batıya (Anadolu→Avrupa)
 if(!S.tp)S.tp=[
  {name:'15 Temmuz Köprüsü',lat:41.0453,lng:29.0343,price:59,dir:270,v:2,r:300,on:true},
