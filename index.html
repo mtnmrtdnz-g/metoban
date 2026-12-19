@@ -247,6 +247,7 @@ const S={key:store.get('key',''),thr:store.get('thr',10),vias:store.get('vias',[
 // Aralık 2026 varsayılanları: tasarruflu ayarlar bir kez uygulanır (sonra kullanıcı değiştirebilir)
 if(store.get('defv',0)<2){S.autorun=0;S.auton=0;if(!(S.lim_r>0)||S.lim_r<4000)S.lim_r=4000;if(!(S.lim_m>0))S.lim_m=9000;
   ['autorun','auton','lim_r','lim_m'].forEach(k=>store.set(k,S[k]));store.set('defv',2);}
+if(store.get('defv',0)<3){if(!(S.lim_p>0))S.lim_p=9000;store.set('lim_p',S.lim_p);store.set('defv',3);}
 // Otomobil (1. sınıf), 1 Temmuz 2026 tarifesi. dir: null=her yön, 90=yalnız doğuya (Avrupa→Anadolu), 270=yalnız batıya (Anadolu→Avrupa)
 if(!S.tp)S.tp=[
  {name:'15 Temmuz Köprüsü',lat:41.0453,lng:29.0343,price:59,dir:270,v:2,r:300,on:true},
@@ -501,7 +502,7 @@ async function acOsm(q,c){let u='https://photon.komoot.io/api/?limit=5&q='+encod
       sec=[o.name?[o.street,o.housenumber].filter(Boolean).join(' '):'',o.district,o.city||o.county,o.state,o.country].filter((v,i,a)=>v&&v!==main&&a.indexOf(v)===i).join(', ');
     return {main,sec,place:{text:main+(sec?', '+sec:''),lat:f.geometry.coordinates[1],lng:f.geometry.coordinates[0]}};});}
 async function acFetch(q){const c=myPos||(P.from&&P.from.lat!=null?P.from:null);
-  if(!placesDown){if(!spend('p',1))throw new Error('Aylık adres önerisi limiti doldu');
+  if(!placesDown&&spend('p',1)){
     try{acSrc='Google';return await acGoogle(q,c);}catch(e){placesErr=e.message;placesDown=true;}}
   acSrc='OpenStreetMap';return await acOsm(q,c);}
 // Listeden seçilmeden yazılmış adresi en iyi öneriye çevirir; ne anlaşıldığı kutuya yazılır
